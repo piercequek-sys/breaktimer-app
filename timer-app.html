@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Focus Timer — Workday</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #F4F6F9;
+      min-height: 100vh;
+      color: #1F2D3D;
+    }
+
+    /* NAV */
+    .nav {
+      background: #fff;
+      border-bottom: 1px solid #D1D9E0;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(31,45,61,0.06);
+    }
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #0875E1;
+      letter-spacing: -0.4px;
+    }
+    .nav-logo-mark {
+      width: 28px; height: 28px;
+      background: #0875E1;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .nav-divider { width: 1px; height: 24px; background: #D1D9E0; }
+    .nav-section { font-size: 14px; font-weight: 500; color: #1F2D3D; }
+    .nav-spacer { flex: 1; }
+    .nav-badge {
+      background: #EBF4FF;
+      color: #0875E1;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 1px solid #BDDCFF;
+      transition: all 0.3s ease;
+    }
+
+    /* MAIN */
+    .main {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 16px 60px;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* CARD */
+    .card {
+      background: #fff;
+      border: 1px solid #D1D9E0;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(31,45,61,0.08);
+      padding: 40px 48px;
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    /* DISCO BALL */
+    .disco-ball {
+      display: none;
+      font-size: 54px;
+      line-height: 1;
+    }
+    body.disco .disco-ball {
+      display: block;
+      animation: ballSpin 1.2s linear infinite, ballBob 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes ballSpin { to { transform: rotate(360deg); } }
+    @keyframes ballBob  { to { transform: translateY(-14px); } }
+
+    /* DISCO BANNER */
+    .disco-banner {
+      display: none;
+      font-size: 17px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      text-align: center;
+    }
+    body.disco .disco-banner {
+      display: block;
+      animation: bannerColor 0.4s steps(1) infinite;
+    }
+    @keyframes bannerColor {
+      0%   { color: #ff00ff; text-shadow: 0 0 12px #ff00ff; }
+      25%  { color: #00ffff; text-shadow: 0 0 12px #00ffff; }
+      50%  { color: #ffff00; text-shadow: 0 0 12px #ffff00; }
+      75%  { color: #ff6600; text-shadow: 0 0 12px #ff6600; }
+    }
+
+    /* SVG RING */
+    .ring-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      flex-shrink: 0;
+    }
+    .ring-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .ring-bg {
+      fill: none;
+      stroke: #E8ECF1;
+      stroke-width: 10;
+    }
+    .ring-progress {
+      fill: none;
+      stroke: #0875E1;
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.9s linear, stroke 0.6s ease;
+    }
+    body.disco .ring-progress {
+      animation: ringColor 0.4s steps(1) infinite;
+      transition: none;
+    }
+    @keyframes ringColor {
+      0%   { stroke: #ff00ff; }
+      25%  { stroke: #00ffff; }
+      50%  { stroke: #ffff00; }
+      75%  { stroke: #ff6600; }
+    }
+
+    /* TIME OVERLAY */
+    .time-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .time-display {
+      font-size: 52px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -2px;
+      color: #1F2D3D;
+      line-height: 1;
+    }
+    body.disco .time-display {
+      animation: timeColor 0.4s steps(1) infinite;
+    }
+    @keyframes timeColor {
+      0%   { color: #ff00ff; text-shadow: 0 0 18px #ff00ff; }
+      25%  { color: #00ffff; text-shadow: 0 0 18px #00ffff; }
+      50%  { color: #ffff00; text-shadow: 0 0 18px #ffff00; }
+      75%  { color: #ff6600; text-shadow: 0 0 18px #ff6600; }
+    }
+    .time-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: #6B7A8D;
+      text-transform: uppercase;
+    }
+
+    /* PHASE DOTS */
+    .phase-row {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    .phase-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .phase-pip {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #D1D9E0;
+      transition: background 0.35s ease;
+    }
+    .phase-lbl {
+      font-size: 10px;
+      font-weight: 500;
+      color: #6B7A8D;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+    .phase-item.active .phase-pip  { background: #0875E1; }
+    .phase-item.done   .phase-pip  { background: #22C55E; }
+    .phase-item.active .phase-lbl  { color: #0875E1; font-weight: 600; }
+    .phase-item.done   .phase-lbl  { color: #22C55E; font-weight: 600; }
+
+    /* PROGRESS BAR */
+    .progress-section { width: 100%; }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+    .progress-lbl { font-size: 12px; font-weight: 500; color: #6B7A8D; }
+    .progress-pct { font-size: 12px; font-weight: 600; color: #1F2D3D; font-variant-numeric: tabular-nums; }
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #EEF1F5;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #0875E1;
+      border-radius: 3px;
+      transition: width 0.9s linear;
+    }
+
+    /* BUTTONS */
+    .controls { display: flex; gap: 12px; width: 100%; justify-content: center; }
+    .btn {
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      min-width: 96px;
+      transition: background 0.15s, color 0.15s, opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: #0875E1; color: #fff; }
+    .btn-primary:not(:disabled):hover  { background: #0660BD; }
+    .btn-primary:not(:disabled):active { background: #054EA0; }
+    .btn-secondary { background: #fff; color: #0875E1; border: 1.5px solid #0875E1; }
+    .btn-secondary:not(:disabled):hover  { background: #EBF4FF; }
+    .btn-secondary:not(:disabled):active { background: #D6EBFF; }
+
+    /* STATUS ROW */
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      width: 100%;
+    }
+    .status-pip {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #CBD5E1;
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .status-pip.running {
+      background: #22C55E;
+      animation: pipPulse 1.4s ease-in-out infinite;
+    }
+    .status-pip.done { background: #F59E0B; }
+    @keyframes pipPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.55; transform: scale(0.8); }
+    }
+    .status-msg { font-size: 13px; color: #3D4F63; }
+
+    /* DISCO BODY */
+    body.disco { animation: discoBg 0.4s steps(1) infinite; }
+    @keyframes discoBg {
+      0%   { background: #1a0033; }
+      25%  { background: #003333; }
+      50%  { background: #002b00; }
+      75%  { background: #330000; }
+    }
+    body.disco .nav {
+      background: rgba(0,0,0,0.72);
+      border-color: rgba(255,255,255,0.1);
+    }
+    body.disco .nav-logo { color: #00ffff; }
+    body.disco .nav-logo-mark { background: #ff00ff; }
+    body.disco .nav-section { color: #fff; }
+    body.disco .nav-badge { background: #1a001a; border-color: #ff00ff; color: #ff00ff; }
+
+    body.disco .card {
+      background: rgba(10,0,20,0.88);
+      border-color: transparent;
+      animation: discoGlow 0.4s steps(1) infinite;
+    }
+    @keyframes discoGlow {
+      0%   { box-shadow: 0 0 32px #ff00ff, 0 0 64px rgba(255,0,255,0.25); }
+      25%  { box-shadow: 0 0 32px #00ffff, 0 0 64px rgba(0,255,255,0.25); }
+      50%  { box-shadow: 0 0 32px #ffff00, 0 0 64px rgba(255,255,0,0.25); }
+      75%  { box-shadow: 0 0 32px #0066ff, 0 0 64px rgba(0,102,255,0.25); }
+    }
+    body.disco .time-label { color: rgba(255,255,255,0.7); }
+    body.disco .ring-bg { stroke: rgba(255,255,255,0.1); }
+    body.disco .progress-track { background: rgba(255,255,255,0.1); }
+    body.disco .progress-fill { background: #ff00ff; }
+    body.disco .status-row { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
+    body.disco .status-msg { color: rgba(255,255,255,0.85); }
+    body.disco .progress-lbl,
+    body.disco .progress-pct { color: rgba(255,255,255,0.7); }
+
+    /* CONFETTI CANVAS */
+    #confetti {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: none;
+      z-index: 999;
+    }
+    body.disco #confetti { display: block; }
+
+    /* SPEED CONTROL */
+    .speed-section { width: 100%; }
+    .speed-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .speed-lbl { font-size: 12px; font-weight: 500; color: #6B7A8D; }
+    .speed-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0875E1;
+      font-variant-numeric: tabular-nums;
+      min-width: 30px;
+      text-align: right;
+    }
+    .speed-row { display: flex; align-items: center; gap: 10px; }
+
+    input[type=range] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+      background: linear-gradient(to right, #0875E1 0%, #EEF1F5 0%);
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #0875E1;
+      cursor: pointer;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(8,117,225,0.4);
+      transition: transform 0.1s;
+    }
+    input[type=range]::-webkit-slider-thumb:active { transform: scale(1.25); }
+    input[type=range]::-moz-range-thumb {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #0875E1;
+      cursor: pointer;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(8,117,225,0.4);
+    }
+    input[type=range]:disabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
+    .btn-ff { white-space: nowrap; min-width: 136px; font-size: 13px; padding: 9px 14px; }
+
+    body.disco .speed-section { opacity: 0.5; pointer-events: none; }
+
+    /* RESPONSIVE */
+    @media (max-width: 480px) {
+      .card { padding: 28px 18px; gap: 20px; }
+      .ring-wrap { width: 200px; height: 200px; }
+      .time-display { font-size: 40px; }
+      .btn { min-width: 80px; padding: 10px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-mark">W</div>
+    Workday
+  </div>
+  <div class="nav-divider"></div>
+  <span class="nav-section">Focus Timer</span>
+  <div class="nav-spacer"></div>
+  <div class="nav-badge" id="nav-badge">Session ready</div>
+</nav>
+
+<main class="main">
+  <div class="card" id="card">
+
+    <div class="disco-ball">🪩</div>
+    <div class="disco-banner">🕺 Time's Up — Let's Disco! 🪩</div>
+
+    <!-- Ring -->
+    <div class="ring-wrap">
+      <svg class="ring-svg" viewBox="0 0 240 240" aria-hidden="true">
+        <circle class="ring-bg" cx="120" cy="120" r="104"/>
+        <circle class="ring-progress" id="ring" cx="120" cy="120" r="104"/>
+      </svg>
+      <div class="time-overlay">
+        <div class="time-display" id="time-disp">15:00</div>
+        <div class="time-label" id="time-lbl">REMAINING</div>
+      </div>
+    </div>
+
+    <!-- Phase dots -->
+    <div class="phase-row" id="phase-row">
+      <div class="phase-item" id="ph0">
+        <div class="phase-pip"></div>
+        <div class="phase-lbl">Focus</div>
+      </div>
+      <div class="phase-item" id="ph1">
+        <div class="phase-pip"></div>
+        <div class="phase-lbl">Halfway</div>
+      </div>
+      <div class="phase-item" id="ph2">
+        <div class="phase-pip"></div>
+        <div class="phase-lbl">Final 5</div>
+      </div>
+      <div class="phase-item" id="ph3">
+        <div class="phase-pip"></div>
+        <div class="phase-lbl">Complete</div>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-section">
+      <div class="progress-head">
+        <span class="progress-lbl">Progress</span>
+        <span class="progress-pct" id="pct-lbl">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="prog-fill"></div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button class="btn btn-primary"   id="btn-start">Start</button>
+      <button class="btn btn-secondary" id="btn-pause" disabled>Pause</button>
+      <button class="btn btn-secondary" id="btn-reset">Reset</button>
+    </div>
+
+    <!-- Speed control -->
+    <div class="speed-section">
+      <div class="speed-head">
+        <span class="speed-lbl">Speed</span>
+        <span class="speed-val" id="speed-val">1×</span>
+      </div>
+      <div class="speed-row">
+        <input type="range" id="speed-slider" min="1" max="20" value="1" step="1" disabled>
+        <button class="btn btn-secondary btn-ff" id="btn-ff" disabled>⏩ Fast Forward</button>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="status-row">
+      <span class="status-pip" id="s-pip"></span>
+      <span class="status-msg" id="s-msg">Ready to start your focus block.</span>
+    </div>
+
+  </div>
+</main>
+
+<canvas id="confetti"></canvas>
+
+<script>
+  /* ---- CONSTANTS ---- */
+  const TOTAL = 900;          // 15 min in seconds
+  const R     = 104;          // ring radius (matches SVG)
+  const CIRC  = 2 * Math.PI * R; // ≈ 653.45
+
+  /* ---- STATE ---- */
+  let remaining = TOTAL;
+  let tickId    = null;
+  let phase     = 'idle'; // idle | running | paused | done
+  let speed     = 1;      // 1–20× multiplier
+
+  /* ---- DOM ---- */
+  const ring      = document.getElementById('ring');
+  const timeDisp  = document.getElementById('time-disp');
+  const timeLbl   = document.getElementById('time-lbl');
+  const progFill  = document.getElementById('prog-fill');
+  const pctLbl    = document.getElementById('pct-lbl');
+  const sPip      = document.getElementById('s-pip');
+  const sMsg      = document.getElementById('s-msg');
+  const btnStart   = document.getElementById('btn-start');
+  const btnPause   = document.getElementById('btn-pause');
+  const btnReset   = document.getElementById('btn-reset');
+  const btnFF      = document.getElementById('btn-ff');
+  const speedSlider= document.getElementById('speed-slider');
+  const speedVal   = document.getElementById('speed-val');
+  const navBadge   = document.getElementById('nav-badge');
+
+  /* ---- RING INIT ---- */
+  ring.style.strokeDasharray  = CIRC;
+  ring.style.strokeDashoffset = 0;
+
+  /* ---- HELPERS ---- */
+  function fmt(s) {
+    return String(Math.floor(s / 60)).padStart(2,'0') + ':' +
+           String(s % 60).padStart(2,'0');
+  }
+
+  /* ---- RENDER ---- */
+  function render() {
+    const elapsed = TOTAL - remaining;
+    const pct     = Math.round(elapsed / TOTAL * 100);
+
+    timeDisp.textContent = fmt(remaining);
+    timeLbl.textContent  = remaining === 0 ? 'COMPLETE!' : 'REMAINING';
+
+    // Ring drain: offset increases as time passes
+    ring.style.strokeDashoffset = CIRC * (elapsed / TOTAL);
+
+    // Ring color (only when not in disco — disco uses CSS animation)
+    if (!document.body.classList.contains('disco')) {
+      ring.style.stroke = remaining <= 60  ? '#F97316'
+                        : remaining <= 300 ? '#F59E0B'
+                        :                   '#0875E1';
+    }
+
+    progFill.style.width  = pct + '%';
+    pctLbl.textContent    = pct + '%';
+
+    if (phase === 'running') navBadge.textContent = pct + '% complete';
+
+    renderPhase(elapsed);
+  }
+
+  /* ---- PHASE DOTS ---- */
+  // elapsed thresholds: Focus=0, Halfway=450s, Final5=600s, Complete=900s
+  const PHASE_AT = [0, 450, 600, 900];
+
+  function renderPhase(elapsed) {
+    for (let i = 0; i < 4; i++) {
+      const el = document.getElementById('ph' + i);
+      if (phase === 'idle') { el.className = 'phase-item'; continue; }
+
+      if (elapsed < PHASE_AT[i]) {
+        el.className = 'phase-item';
+      } else if (i < 3 && elapsed < PHASE_AT[i + 1]) {
+        el.className = 'phase-item active';
+      } else if (i === 3 && elapsed >= 900) {
+        el.className = 'phase-item done';
+      } else if (i < 3) {
+        el.className = 'phase-item done';
+      } else {
+        el.className = 'phase-item';
+      }
+    }
+  }
+
+  /* ---- TIMER ---- */
+  function startTimer() {
+    phase = 'running';
+    btnStart.disabled  = true;
+    btnPause.disabled  = false;
+    btnFF.disabled     = false;
+    speedSlider.disabled = false;
+    sPip.className    = 'status-pip running';
+    sMsg.textContent  = 'Focus block in progress…';
+    navBadge.textContent = '0% complete';
+    tickId = setInterval(tick, Math.round(1000 / speed));
+    render();
+  }
+
+  function pauseTimer() {
+    phase = 'paused';
+    clearInterval(tickId); tickId = null;
+    btnPause.textContent = 'Resume';
+    sPip.className       = 'status-pip';
+    sMsg.textContent     = 'Paused — click Resume to continue.';
+    navBadge.textContent = 'Paused';
+  }
+
+  function resumeTimer() {
+    phase = 'running';
+    btnPause.textContent = 'Pause';
+    sPip.className       = 'status-pip running';
+    sMsg.textContent     = 'Focus block in progress…';
+    tickId = setInterval(tick, Math.round(1000 / speed));
+  }
+
+  function tick() {
+    remaining = Math.max(0, remaining - 1);
+    render();
+    if (remaining === 0) {
+      clearInterval(tickId); tickId = null;
+      phase = 'done';
+      endSession();
+    }
+  }
+
+  function endSession() {
+    btnStart.disabled    = true;
+    btnPause.disabled    = true;
+    btnFF.disabled       = true;
+    speedSlider.disabled = true;
+    sPip.className    = 'status-pip done';
+    sMsg.textContent  = '🎉 Focus block complete! Time to celebrate.';
+    navBadge.textContent = '100% complete';
+    renderPhase(900);
+    launchDisco();
+  }
+
+  function resetTimer() {
+    clearInterval(tickId); tickId = null;
+    stopMusic();
+    stopConfetti();
+    document.body.classList.remove('disco');
+
+    remaining = TOTAL;
+    phase     = 'idle';
+
+    ring.style.stroke = '#0875E1';
+
+    btnStart.disabled    = false;
+    btnPause.disabled    = true;
+    btnFF.disabled       = true;
+    speedSlider.disabled = true;
+    btnPause.textContent = 'Pause';
+    sPip.className    = 'status-pip';
+    sMsg.textContent  = 'Ready to start your focus block.';
+    navBadge.textContent = 'Session ready';
+
+    applySpeed(1);
+    render();
+  }
+
+  /* ---- SPEED ---- */
+  function updateSliderFill() {
+    const pct = ((speed - 1) / 19) * 100;
+    speedSlider.style.background =
+      `linear-gradient(to right, #0875E1 ${pct}%, #EEF1F5 ${pct}%)`;
+  }
+
+  function applySpeed(n) {
+    speed = n;
+    speedVal.textContent  = n + '×';
+    speedSlider.value     = n;
+    updateSliderFill();
+    btnFF.textContent = n >= 20 ? '↩ Normal Speed' : '⏩ Fast Forward';
+    // Drop transition at high speed so the ring & bar don't lag
+    if (!document.body.classList.contains('disco')) {
+      ring.style.transition     = n <= 2
+        ? 'stroke-dashoffset 0.9s linear, stroke 0.6s ease'
+        : 'stroke 0.6s ease';
+      progFill.style.transition = n <= 2 ? 'width 0.9s linear' : 'none';
+    }
+    // Restart the interval at the new rate if already running
+    if (phase === 'running') {
+      clearInterval(tickId);
+      tickId = setInterval(tick, Math.round(1000 / n));
+    }
+  }
+
+  /* ---- BUTTON WIRING ---- */
+  btnStart.addEventListener('click', () => {
+    initAudio();
+    startTimer();
+  });
+  btnPause.addEventListener('click', () => {
+    if (phase === 'running') pauseTimer();
+    else if (phase === 'paused') resumeTimer();
+  });
+  btnReset.addEventListener('click', resetTimer);
+  speedSlider.addEventListener('input', () => applySpeed(parseInt(speedSlider.value)));
+  btnFF.addEventListener('click', () => applySpeed(speed >= 20 ? 1 : 20));
+
+  /* ====== WEB AUDIO ====== */
+  let ac = null;
+  let musicId   = null;
+  let nextBeat  = 0;
+  let beatStep  = 0;
+
+  // 120 BPM → 8th note = 0.25 s
+  const STEP_DUR = 0.25;
+  const STEPS    = 16; // 2 bars
+
+  // Cm7 voicing (sawtooth stabs): C3 Eb3 G3 Bb3
+  const CM7 = [130.81, 155.56, 196.00, 233.08];
+
+  // C-minor bassline (triangle): 16 steps, 0 = rest
+  // C2=65.41  Eb2=77.78  G2=98.00  Bb2=116.54  F2=87.31
+  const BASS = [
+    65.41, 0,     77.78, 0,     98.00, 0,    116.54, 77.78,
+    65.41, 0,     77.78, 0,     98.00, 87.31, 65.41, 0
+  ];
+
+  // Chord stabs on beats 1 and 3 of each bar (steps 0 and 8)
+  const STAB_STEPS = new Set([0, 8]);
+
+  function initAudio() {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  function kick(t) {
+    const osc = ac.createOscillator();
+    const g   = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, t);
+    osc.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(1.0, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(t); osc.stop(t + 0.22);
+  }
+
+  function hihat(t) {
+    const len  = Math.floor(ac.sampleRate * 0.05);
+    const buf  = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const hpf = ac.createBiquadFilter();
+    hpf.type = 'highpass'; hpf.frequency.value = 8000;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.22, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    src.connect(hpf); hpf.connect(g); g.connect(ac.destination);
+    src.start(t); src.stop(t + 0.06);
+  }
+
+  function stab(t) {
+    CM7.forEach((freq, i) => {
+      const osc = ac.createOscillator();
+      const g   = ac.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = freq;
+      const t0 = t + i * 0.04;
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.1, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + 0.32);
+    });
+  }
+
+  function bass(t, freq) {
+    if (!freq) return;
+    const osc = ac.createOscillator();
+    const g   = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.5, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(t); osc.stop(t + 0.25);
+  }
+
+  function scheduler() {
+    if (!ac) return;
+    const ahead = 0.1;
+    while (nextBeat < ac.currentTime + ahead) {
+      kick(nextBeat);
+      hihat(nextBeat);
+      if (STAB_STEPS.has(beatStep)) stab(nextBeat);
+      bass(nextBeat, BASS[beatStep]);
+      nextBeat += STEP_DUR;
+      beatStep  = (beatStep + 1) % STEPS;
+    }
+  }
+
+  function startMusic() {
+    if (!ac) return;
+    if (ac.state === 'suspended') ac.resume();
+    nextBeat  = ac.currentTime;
+    beatStep  = 0;
+    musicId   = setInterval(scheduler, 100);
+  }
+
+  function stopMusic() {
+    clearInterval(musicId); musicId = null;
+  }
+
+  /* ====== CONFETTI ====== */
+  const canvas = document.getElementById('confetti');
+  const cx     = canvas.getContext('2d');
+  const COLORS = [
+    '#ff00ff','#00ffff','#ffff00','#ff6600',
+    '#00ff88','#ff0088','#88ff00','#0088ff',
+    '#ff4444','#44ffff','#ffaa00','#aa00ff',
+  ];
+
+  let particles   = [];
+  let confRaf     = null;
+  let confRunning = false;
+
+  function makeParticles() {
+    particles = [];
+    for (let i = 0; i < 160; i++) {
+      particles.push({
+        x:    Math.random() * canvas.width,
+        y:    Math.random() * -canvas.height,
+        vx:   (Math.random() - 0.5) * 3,
+        vy:   2 + Math.random() * 4,
+        w:    6  + Math.random() * 10,
+        h:    4  + Math.random() * 6,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        angle: Math.random() * Math.PI * 2,
+        spin:  (Math.random() - 0.5) * 0.18,
+      });
+    }
+  }
+
+  function sizeCanvas() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  function animConf() {
+    if (!confRunning) return;
+    cx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const p of particles) {
+      p.x += p.vx; p.y += p.vy; p.angle += p.spin;
+      if (p.y > canvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * canvas.width;
+      }
+      cx.save();
+      cx.translate(p.x, p.y);
+      cx.rotate(p.angle);
+      cx.fillStyle = p.color;
+      cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      cx.restore();
+    }
+    confRaf = requestAnimationFrame(animConf);
+  }
+
+  function startConfetti() {
+    sizeCanvas();
+    makeParticles();
+    confRunning = true;
+    animConf();
+  }
+
+  function stopConfetti() {
+    confRunning = false;
+    cancelAnimationFrame(confRaf); confRaf = null;
+    cx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  window.addEventListener('resize', () => { if (confRunning) sizeCanvas(); });
+
+  /* ====== DISCO LAUNCH ====== */
+  function launchDisco() {
+    document.body.classList.add('disco');
+    ring.style.transition     = '';
+    progFill.style.transition = 'none';
+    startMusic();
+    startConfetti();
+  }
+
+  /* ---- INITIAL RENDER ---- */
+  render();
+</script>
+</body>
+</html>
