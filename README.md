@@ -31,7 +31,7 @@ A Workday-themed break timer with a countdown ring, phase milestones, and a full
 
 ```
 breaktimer-app/
-└── timer-app.html   # Entire app — HTML, CSS, and JS in one file
+└── index.html   # Entire app — HTML, CSS, and JS in one file
 ```
 
 ## Running Locally
